@@ -31,7 +31,7 @@ def score_product(product):
     affiliate_url = str(product.get("affiliate_url", ""))
 
     link_points = 10 if affiliate_url.startswith("https://") else 0
-    )
+    
 
     total = (
         commission_points
