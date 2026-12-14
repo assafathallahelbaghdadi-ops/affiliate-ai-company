@@ -1,284 +1,188 @@
+"""Directeur général : orchestre le cycle quotidien.
 
-import csv
-import json
-import html
-from pathlib import Path
-from urllib.parse import urlparse
+    python -m src.pipeline run        # cycle complet (par défaut)
+    python -m src.pipeline refresh    # relit seulement le flux produits
 
-from scoring import score_product
-from content import make_content
-from telegram_report import send_report
-
-
-ROOT = Path(__file__).resolve().parents[1]
-
-INPUT_FILE = ROOT / "data" / "products.csv"
-OUTPUT_DIR = ROOT / "output"
-SITE_DIR = ROOT / "site"
-
-REQUIRED_COLUMNS = [
-    "product_id",
-    "title",
-    "category",
-    "price",
-    "currency",
-    "commission_rate",
-    "rating",
-    "orders",
-    "affiliate_url",
-    "image_url",
-    "language",
-]
-
-
-def valid_https_url(value):
-    """Check that a URL uses HTTPS and has a hostname."""
-    try:
-        parsed = urlparse(str(value).strip())
-        return (
-            parsed.scheme == "https"
-            and bool(parsed.netloc)
-        )
-    except ValueError:
-        return False
-
-
-def load_products():
-    products = []
-
-    if not INPUT_FILE.exists():
-        print("ERROR: Products CSV file not found.")
-        return products
-
-    with INPUT_FILE.open(
-        "r",
-        encoding="utf-8-sig",
-        newline=""
-    ) as file:
-
-        reader = csv.DictReader(file)
-
-        if not reader.fieldnames:
-            print("ERROR: CSV file has no header.")
-            return products
-
-        missing = [
-            column for column in REQUIRED_COLUMNS
-            if column not in reader.fieldnames
-        ]
-
-        if missing:
-            print(
-                "ERROR: Missing CSV columns: "
-                + ", ".join(missing)
-            )
-            return products
-
-        for row_number, row in enumerate(reader, start=2):
-
-            title = (row.get("title") or "").strip()
-            affiliate_url = (
-                row.get("affiliate_url") or ""
-            ).strip()
-
-            if not title:
-                print(f"Row {row_number}: Missing title.")
-                continue
-
-            if not valid_https_url(affiliate_url):
-                print(
-                    f"Row {row_number}: Invalid affiliate URL."
-                )
-                continue
-
-            row["title"] = title
-            row["affiliate_url"] = affiliate_url
-
-            image_url = (row.get("image_url") or "").strip()
-
-            if not valid_https_url(image_url):
-                row["image_url"] = ""
-
-            row["score"] = score_product(row)
-            row["content"] = make_content(row)
-
-            products.append(row)
-
-    products.sort(
-        key=lambda product: product["score"],
-        reverse=True
-    )
-
-    print(f"Valid products loaded: {len(products)}")
-
-    return products
-
-
-def save_products(products):
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-
-    output_file = OUTPUT_DIR / "products.json"
-
-    with output_file.open(
-        "w",
-        encoding="utf-8"
-    ) as file:
-
-        json.dump(
-            products,
-            file,
-            ensure_ascii=False,
-            indent=2
-        )
-
-    print("Product data saved.")
-
-
-def build_website(products):
-    SITE_DIR.mkdir(parents=True, exist_ok=True)
-
-    cards = []
-
-    for product in products:
-
-        title = html.escape(
-            product.get("title", "")
-        )
-
-        category = html.escape(
-            product.get("category", "")
-        )
-
-        price = html.escape(
-            product.get("price", "")
-        )
-
-        currency = html.escape(
-            product.get("currency", "")
-        )
-
-        affiliate_url = html.escape(
-            product.get("affiliate_url", ""),
-            quote=True
-        )
-
-        image_url = product.get("image_url", "")
-
-        image_html = ""
-
-        if valid_https_url(image_url):
-            safe_image = html.escape(
-                image_url,
-                quote=True
-            )
-
-            image_html = (
-                f'<img src="{safe_image}" '
-                f'alt="{title}" loading="lazy">'
-            )
-
-        card = f"""
-        <article class="card">
-            {image_html}
-            <p class="category">{category}</p>
-            <h2>{title}</h2>
-            <p>{price} {currency}</p>
-            <a href="{affiliate_url}"
-               target="_blank"
-               rel="sponsored nofollow noopener">
-               View product / Voir / شاهد المنتج
-            </a>
-        </article>
-        """
-
-        cards.append(card)
-
-    if cards:
-        products_html = "\n".join(cards)
-    else:
-        products_html = (
-            "<p>No approved products available yet.</p>"
-        )
-
-    page = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Discover useful products from around the world.">
-<title>Affiliate AI Company</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-
-<body>
-
-<header>
-<h1>Affiliate AI Company</h1>
-<p>Discover useful products from around the world.</p>
-<p>اكتشف منتجات مميزة من جميع أنحاء العالم</p>
-</header>
-
-<main>
-
-<p class="disclosure">
-Some links are affiliate links. We may earn a commission
-if you purchase through them, at no extra cost to you.
-</p>
-
-<section class="grid" id="products">
-{products_html}
-</section>
-
-</main>
-
-<footer>
-<p>Prices and availability may change. Check the seller's page.</p>
-<p>Affiliate AI Company</p>
-</footer>
-
-</body>
-</html>
+Cycle : (1) relire le flux si nécessaire -> (2) choisir les meilleurs produits non
+publiés -> (3) rédiger -> (4) envoyer à Make/Pinterest -> (5) rapport Telegram.
 """
+import heapq
+import itertools
+import json
+import sys
+import time
+from datetime import datetime, timezone
 
-    (SITE_DIR / "index.html").write_text(
-        page,
-        encoding="utf-8"
-    )
+from src import Telegram_report, config, content, feed, publisher, scoring
 
-    print("Website catalogue generated.")
+CANDIDATES_FILE = config.DATA_DIR / "candidates.json"
+POSTED_FILE = config.DATA_DIR / "posted.json"
+LAST_RUN_FILE = config.DATA_DIR / "last_run.json"
 
 
-def main():
+def _load(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
 
-    print("Starting Affiliate AI Company...")
 
-    products = load_products()
+def _save(path, data):
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    save_products(products)
 
-    build_website(products)
+def _now():
+    return datetime.now(timezone.utc)
 
-    report = (
-        "Affiliate AI Company - Daily Report\n"
-        f"Valid products found: {len(products)}"
-    )
 
-    for product in products[:5]:
+# --- 1) Flux produits -> meilleurs candidats ------------------------------
+def refresh_candidates():
+    """Lit tout le flux en continu et garde les N meilleurs produits."""
+    heap, seen, counter = [], set(), itertools.count()
+    total = 0
+    for raw in feed.iter_products(config.FEED_URL):
+        total += 1
+        item = scoring.evaluate(raw)
+        if not item or item["id"] in seen:
+            continue
+        seen.add(item["id"])
+        entry = (item["score"], next(counter), item)
+        if len(heap) < config.CANDIDATES_TARGET:
+            heapq.heappush(heap, entry)
+        elif entry[0] > heap[0][0]:
+            heapq.heapreplace(heap, entry)
+    items = [e[2] for e in sorted(heap, key=lambda e: -e[0])]
+    data = {
+        "generated_at": _now().isoformat(timespec="seconds"),
+        "rows_read": total,
+        "kept": len(items),
+        "items": items,
+    }
+    _save(CANDIDATES_FILE, data)
+    print(f"[refresh] {total} lignes lues, {len(items)} candidats gardés.")
+    return data
 
-        report += (
-            "\n\n"
-            f"Product: {product['title']}\n"
-            f"Score: {product['score']}/100\n"
-            f"Commission: "
-            f"{product.get('commission_rate', 'Unknown')}"
-        )
 
-    print(report)
+def _is_stale(data):
+    if not data or not data.get("items"):
+        return True
+    try:
+        age = _now() - datetime.fromisoformat(data["generated_at"])
+    except (KeyError, ValueError):
+        return True
+    return age.days >= config.STALE_DAYS
 
-    send_report(report)
 
-    print("Pipeline completed successfully.")
+# --- 2) Sélection ------------------------------------------------------------
+def choose(candidates, posted_ids, n):
+    """Meilleurs produits non publiés, en variant les catégories si possible."""
+    pool = [c for c in candidates if c["id"] not in posted_ids]
+    picked, used_categories = [], set()
+    for item in pool:
+        if len(picked) >= n:
+            break
+        cat = item.get("category") or item["id"]
+        if cat in used_categories:
+            continue
+        picked.append(item)
+        used_categories.add(cat)
+    for item in pool:  # compléter si les catégories étaient trop peu variées
+        if len(picked) >= n:
+            break
+        if item not in picked:
+            picked.append(item)
+    return picked
+
+
+# --- Cycle complet --------------------------------------------------------------
+def run():
+    today = _now().strftime("%Y-%m-%d")
+    errors = []
+
+    data = _load(CANDIDATES_FILE, None)
+    if config.FORCE_REFRESH or _is_stale(data):
+        try:
+            data = refresh_candidates()
+        except Exception as exc:  # flux illisible : on continue avec l'ancien fichier
+            errors.append(f"Lecture du flux impossible : {exc}")
+            data = data or {"items": [], "generated_at": "jamais"}
+
+    posted = _load(POSTED_FILE, [])
+    posted_ids = {p["id"] for p in posted}
+    items = data.get("items", [])
+    remaining = [c for c in items if c["id"] not in posted_ids]
+
+    # Plus assez de candidats ? on relit le flux une fois.
+    if len(remaining) < config.PINS_PER_DAY and config.FEED_URL and not config.FORCE_REFRESH:
+        try:
+            data = refresh_candidates()
+            items = data["items"]
+        except Exception as exc:
+            errors.append(f"Relecture du flux impossible : {exc}")
+
+    picks = choose(items, posted_ids, config.PINS_PER_DAY)
+    if not picks:
+        errors.append("Aucun produit à publier (flux vide ou tous déjà publiés).")
+
+    results = []
+    for i, item in enumerate(picks, 1):
+        subid = f"pin-{today.replace('-', '')}-{i}-{item['id'][:6]}"
+        link = scoring.with_subid(item["url"], subid)
+        text = content.generate(item)
+        payload = {
+            "title": text["title"],
+            "description": text["description"],
+            "alt_text": text["alt_text"],
+            "link": link,
+            "image_url": item["picture"],
+            "subid": subid,
+            "price": item["price"],
+        }
+        if config.DRY_RUN:
+            ok, info = True, "simulation (rien n'a été envoyé)"
+        else:
+            ok, info = publisher.publish(payload)
+        results.append({"id": item["id"], "ok": ok, "info": info, "title": text["title"],
+                        "subid": subid, "text_source": text["source"], "payload": payload})
+        if ok and not config.DRY_RUN:
+            posted.append({"id": item["id"], "date": today, "subid": subid, "title": text["title"]})
+        if not ok:
+            errors.append(f"{text['title'][:40]} : {info}")
+        if i < len(picks) and not config.DRY_RUN:
+            time.sleep(config.PAUSE_SECONDS)
+
+    if not config.DRY_RUN:
+        _save(POSTED_FILE, posted)
+    _save(LAST_RUN_FILE, {"date": today, "dry_run": config.DRY_RUN, "pins": results, "errors": errors})
+
+    stats = {
+        "date": today,
+        "dry_run": config.DRY_RUN,
+        "available": len([c for c in items if c["id"] not in posted_ids]),
+        "refreshed": str(data.get("generated_at", "?"))[:10],
+        "pins": results,
+        "ok": sum(1 for r in results if r["ok"]),
+        "failed": sum(1 for r in results if not r["ok"]),
+        "errors": errors,
+    }
+    Telegram_report.send(Telegram_report.build_report(stats))
+    print(f"[run] terminé : {stats['ok']} ok, {stats['failed']} échec(s), dry_run={config.DRY_RUN}")
+    if (not results) or (stats["ok"] == 0 and not config.DRY_RUN):
+        return 1
+    return 0
+
+
+def main(argv):
+    command = argv[1] if len(argv) > 1 else "run"
+    if command == "refresh":
+        refresh_candidates()
+        return 0
+    if command == "run":
+        return run()
+    print("Commandes : run | refresh")
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv))
