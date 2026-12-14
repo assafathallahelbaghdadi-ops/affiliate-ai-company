@@ -1,0 +1,51 @@
+"""Rapport quotidien envoyé sur Telegram (conversation privée avec ton bot)."""
+import html
+
+import requests
+
+from src import config
+
+
+def send(text):
+    """Envoie le texte. Sans token : l'affiche dans le journal. Renvoie True/False."""
+    if not (config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID):
+        print("[telegram] token/chat_id absents ; rapport affiché ici :\n" + text)
+        return False
+    url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage"
+    ok = True
+    for i in range(0, len(text), 3800):
+        try:
+            r = requests.post(
+                url,
+                json={
+                    "chat_id": config.TELEGRAM_CHAT_ID,
+                    "text": text[i : i + 3800],
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": True,
+                },
+                timeout=30,
+            )
+            ok = ok and r.status_code == 200
+        except requests.RequestException as exc:
+            print(f"[telegram] erreur réseau : {exc}")
+            ok = False
+    return ok
+
+
+def build_report(stats):
+    """stats : dict produit par pipeline.run()."""
+    esc = html.escape
+    mode = "تجريبي (لم يُنشر شيء)" if stats["dry_run"] else "فعلي"
+    lines = [
+        f"<b>تقرير الشركة — {esc(stats['date'])}</b>",
+        f"الوضع: {mode}",
+        f"المرشحون المتاحون: {stats['available']} (آخر قراءة للملف: {esc(stats['refreshed'])})",
+        f"المنتجات المختارة اليوم: {len(stats['pins'])}",
+        f"نجح: {stats['ok']} | فشل: {stats['failed']}",
+    ]
+    for pin in stats["pins"]:
+        status = "✅" if pin["ok"] else "❌"
+        lines.append(f"{status} {esc(pin['title'])} — {esc(pin['subid'])}")
+    for err in stats["errors"]:
+        lines.append(f"⚠️ {esc(err)}")
+    return "\n".join(lines)
