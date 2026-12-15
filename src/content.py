@@ -1,44 +1,104 @@
+"""Créateur de contenu : titre et description Pinterest en français.
 
-def make_content(product):
-    title = product.get("title", "Featured product")
-    category = product.get("category", "Shopping")
-    url = product.get("affiliate_url", "")
-    price = product.get("price", "")
-    currency = product.get("currency", "USD")
+- Avec GEMINI_API_KEY : texte original généré à partir des SEULES données du produit.
+- Sans clé (ou en cas d'erreur) : texte modèle sûr, sans aucune invention.
+Dans les deux cas, l'avertissement d'affiliation est ajouté par le code (pas par l'IA).
+"""
+import json
+import re
 
-    content = {
-        "en": {
-            "title": title,
-            "text": (
-                f"Discover this {category.lower()} find. "
-                f"Check the current details and price before buying. "
-                f"{price} {currency}"
-            ),
-            "cta": "View product",
-            "url": url
-        },
+import requests
 
-        "fr": {
-            "title": title,
-            "text": (
-                f"Découvrez ce produit dans la catégorie {category}. "
-                f"Vérifiez le prix et les détails actuels avant l'achat. "
-                f"{price} {currency}"
-            ),
-            "cta": "Voir le produit",
-            "url": url
-        },
+from src import config
 
-        "ar": {
-            "title": title,
-            "text": (
-                f"اكتشف هذا المنتج ضمن فئة {category}. "
-                f"تحقق من السعر والتفاصيل الحالية قبل الشراء. "
-                f"{price} {currency}"
-            ),
-            "cta": "شاهد المنتج",
-            "url": url
-        }
+DISCLOSURE = "Lien affilié : je peux percevoir une commission, sans surcoût pour vous."
+TITLE_MAX = 100
+DESC_MAX = 500
+
+
+def _cut(text, limit):
+    text = re.sub(r"\s+", " ", (text or "")).strip()
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rsplit(" ", 1)[0].rstrip(",;:- ") + "…"
+
+
+def _facts(item):
+    lines = [f"Nom du produit : {item['name']}"]
+    lines.append(f"Prix actuel : {item['price']:.2f} {item['currency']}")
+    if item.get("oldprice") and item.get("discount", 0) >= 10:
+        lines.append(f"Ancien prix : {item['oldprice']:.2f} (remise calculée : {item['discount']:.0f} %)")
+    if item.get("description"):
+        lines.append(f"Description du vendeur : {_cut(item['description'], 400)}")
+    return "\n".join(lines)
+
+
+def _prompt(item):
+    return (
+        "Tu rédiges une épingle Pinterest en FRANÇAIS pour une page maison et décoration.\n"
+        "RÈGLES STRICTES :\n"
+        "- Utilise UNIQUEMENT les informations ci-dessous. N'invente ni caractéristique, "
+        "ni avis, ni note, ni promesse de qualité, ni autre remise.\n"
+        "- Ne dis pas que tu as testé le produit.\n"
+        "- Ton naturel et utile, quelques mots-clés de recherche (ex. déco, maison), "
+        "pas de majuscules criardes, 2 émojis maximum.\n"
+        "- Réponds uniquement avec un JSON : "
+        '{"title": "...", "description": "...", "alt_text": "..."}\n'
+        f"- title : {TITLE_MAX - 10} caractères maximum. description : 300 caractères maximum "
+        "(sans mention d'affiliation, elle est ajoutée ailleurs). alt_text : 150 caractères maximum, "
+        "décrit l'image.\n\n"
+        f"INFORMATIONS :\n{_facts(item)}\n"
+    )
+
+
+def _gemini(item):
+    url = (
+        "https://generativelanguage.googleapis.com/v1beta/models/"
+        f"{config.GEMINI_MODEL}:generateContent"
+    )
+    body = {
+        "contents": [{"parts": [{"text": _prompt(item)}]}],
+        "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"},
+    }
+    r = requests.post(url, params={"key": config.GEMINI_API_KEY}, json=body, timeout=60)
+    r.raise_for_status()
+    text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    data = json.loads(text)
+    for key in ("title", "description", "alt_text"):
+        if not isinstance(data.get(key), str) or not data[key].strip():
+            raise ValueError(f"champ manquant : {key}")
+    return data
+
+
+def _template(item):
+    price = f"{item['price']:.2f} {item['currency']}"
+    desc = f"Idée maison et déco : {_cut(item['name'], 160)}. Prix constaté à la publication : {price}."
+    if item.get("oldprice") and item.get("discount", 0) >= 10:
+        desc += f" (ancien prix : {item['oldprice']:.2f}, soit environ {item['discount']:.0f} % de moins)"
+    return {
+        "title": _cut(item["name"], TITLE_MAX),
+        "description": desc,
+        "alt_text": _cut(item["name"], 150),
     }
 
-    return content
+
+def generate(item):
+    """Renvoie {title, description, alt_text, source} prêts à publier."""
+    source = "modèle"
+    data = None
+    if config.GEMINI_API_KEY:
+        try:
+            data = _gemini(item)
+            source = "gemini"
+        except Exception as exc:  # on ne bloque jamais la publication pour ça
+            print(f"[content] Gemini indisponible ({exc}); texte modèle utilisé.")
+    if data is None:
+        data = _template(item)
+    description = _cut(data["description"], DESC_MAX - len(DISCLOSURE) - 1)
+    return {
+        "title": _cut(data["title"], TITLE_MAX),
+        "description": f"{DISCLOSURE} {description}",
+        "alt_text": _cut(data["alt_text"], 150),
+        "source": source,
+    }
