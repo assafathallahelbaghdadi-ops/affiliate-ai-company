@@ -26,8 +26,6 @@ def _cut(text, limit):
 def _facts(item):
     lines = [f"Nom du produit : {item['name']}"]
     lines.append(f"Prix actuel : {item['price']:.2f} {item['currency']}")
-    if item.get("oldprice") and item.get("discount", 0) >= 10:
-        lines.append(f"Ancien prix : {item['oldprice']:.2f} (remise calculée : {item['discount']:.0f} %)")
     if item.get("description"):
         lines.append(f"Description du vendeur : {_cut(item['description'], 400)}")
     return "\n".join(lines)
@@ -39,7 +37,8 @@ def _prompt(item):
         "RÈGLES STRICTES :\n"
         "- Utilise UNIQUEMENT les informations ci-dessous. N'invente ni caractéristique, "
         "ni avis, ni note, ni promesse de qualité, ni autre remise.\n"
-        "- Ne dis pas que tu as testé le produit.\n"
+        "- Ne dis pas que tu as testé le produit. Ne mentionne AUCUNE remise, promotion ni ancien prix.\n"
+        "- Le nom du produit peut être en anglais : traduis-le et reformule-le en bon français.\n"
         "- Ton naturel et utile, quelques mots-clés de recherche (ex. déco, maison), "
         "pas de majuscules criardes, 2 émojis maximum.\n"
         "- Réponds uniquement avec un JSON : "
@@ -51,16 +50,16 @@ def _prompt(item):
     )
 
 
-def _gemini(item):
+def _gemini_model(item, model):
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{config.GEMINI_MODEL}:generateContent"
+        f"{model}:generateContent"
     )
     body = {
         "contents": [{"parts": [{"text": _prompt(item)}]}],
         "generationConfig": {"temperature": 0.7, "responseMimeType": "application/json"},
     }
-    r = requests.post(url, params={"key": config.GEMINI_API_KEY}, json=body, timeout=60)
+    r = requests.post(url, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=60)
     r.raise_for_status()
     text = r.json()["candidates"][0]["content"]["parts"][0]["text"]
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
@@ -71,11 +70,24 @@ def _gemini(item):
     return data
 
 
+def _gemini(item):
+    """Essaie le modèle choisi puis l'alias « latest » (les noms de modèles changent vite)."""
+    models = []
+    for m in (config.GEMINI_MODEL, "gemini-flash-latest"):
+        if m and m not in models:
+            models.append(m)
+    last = None
+    for model in models:
+        try:
+            return _gemini_model(item, model)
+        except Exception as exc:
+            last = exc
+    raise last
+
+
 def _template(item):
-    price = f"{item['price']:.2f} {item['currency']}"
+    price = f"{item['price']:.2f} {item['currency']}".replace(".", ",")
     desc = f"Idée maison et déco : {_cut(item['name'], 160)}. Prix constaté à la publication : {price}."
-    if item.get("oldprice") and item.get("discount", 0) >= 10:
-        desc += f" (ancien prix : {item['oldprice']:.2f}, soit environ {item['discount']:.0f} % de moins)"
     return {
         "title": _cut(item["name"], TITLE_MAX),
         "description": desc,
