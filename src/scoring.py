@@ -21,6 +21,18 @@ BLOCKED = {
     "arme", "couteau", "tabac", "médicament",
 }
 
+# Produits saisonniers : on vise un contenu qui reste utile toute l'année.
+SEASONAL = {
+    "christmas", "xmas", "noel", "noël", "santa", "halloween", "pumpkin", "easter",
+    "pâques", "valentine", "valentin", "thanksgiving", "citrouille",
+}
+
+# Hors créneau (jouets, loisirs créatifs, auto, animaux, téléphonie...).
+OFF_NICHE = {
+    "bead", "beads", "toy", "toys", "puzzle", "doll", "plush", "keychain",
+    "phone", "car", "pet", "dog", "cat", "jouet", "voiture", "chien", "chat",
+}
+
 # Créneau : maison et décoration (mots entiers, anglais + français).
 NICHE = {
     "home", "house", "decor", "décor", "deco", "déco", "decoration", "décoration",
@@ -103,7 +115,7 @@ def evaluate(item):
         return None
 
     tokens = _tokens(name)
-    if tokens & BLOCKED:
+    if tokens & BLOCKED or tokens & SEASONAL or tokens & OFF_NICHE:
         return None
     hits = len(tokens & NICHE)
     if config.NICHE_REQUIRED and hits == 0:
