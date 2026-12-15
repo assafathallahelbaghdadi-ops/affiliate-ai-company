@@ -1,41 +1,57 @@
-
-name: Affiliate AI Company - Daily Run
+name: Daily affiliate run
 
 on:
-  workflow_dispatch:
-
   schedule:
-    - cron: "17 6 * * *"
+    - cron: "0 9 * * *"        # tous les jours à 09:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Simulation sans publier (true / false)"
+        default: "true"
+      force_refresh:
+        description: "Relire le flux produits maintenant (true / false)"
+        default: "false"
 
 permissions:
   contents: write
 
+concurrency:
+  group: affiliate-run
+  cancel-in-progress: false
+
 jobs:
-  daily-pipeline:
+  run:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 40
     steps:
-      - name: Download project
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.11"
+          cache: pip
 
-      - name: Install libraries
+      - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Run AI Company pipeline
+      - name: Run daily pipeline
         env:
+          FEED_URL: ${{ secrets.FEED_URL }}
+          MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python src/pipeline.py
+          # Simulation par défaut. Pour publier pour de vrai : créer la Variable
+          # de dépôt DRY_RUN = false (Settings > Secrets and variables > Actions > Variables).
+          DRY_RUN: ${{ github.event.inputs.dry_run || vars.DRY_RUN || 'true' }}
+          FORCE_REFRESH: ${{ github.event.inputs.force_refresh || 'false' }}
+          PINS_PER_DAY: ${{ vars.PINS_PER_DAY || '2' }}
+        run: python -m src.pipeline run
 
-      - name: Save updated catalogue
+      - name: Save state (data/)
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/index.html
-          git diff --cached --quiet || git commit -m "Update product catalogue"
-          git push
+          git add data/
+          git diff --cached --quiet || (git commit -m "chore: update data" && git push)
