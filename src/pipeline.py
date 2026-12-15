@@ -41,8 +41,16 @@ def refresh_candidates():
     """Lit tout le flux en continu et garde les N meilleurs produits."""
     heap, seen, counter = [], set(), itertools.count()
     total = 0
+    started = time.monotonic()
     for raw in feed.iter_products(config.FEED_URL):
         total += 1
+        if total % 200_000 == 0:
+            print(f"[refresh] {total} lignes lues, {len(heap)} candidats, "
+                  f"{int(time.monotonic() - started)} s", flush=True)
+        if time.monotonic() - started > config.MAX_READ_SECONDS:
+            print(f"[refresh] limite de {config.MAX_READ_SECONDS} s atteinte : "
+                  "on garde les meilleurs produits déjà vus.", flush=True)
+            break
         item = scoring.evaluate(raw)
         if not item or item["id"] in seen:
             continue

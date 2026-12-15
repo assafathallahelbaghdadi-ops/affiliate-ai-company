@@ -53,3 +53,4 @@ MAX_PRICE = _float("MAX_PRICE", 150.0)
 NICHE_REQUIRED = _bool("NICHE_REQUIRED", True)  # garder seulement maison / déco
 PAUSE_SECONDS = _int("PAUSE_SECONDS", 5)       # pause entre deux publications
 FORCE_REFRESH = _bool("FORCE_REFRESH", False)
+MAX_READ_SECONDS = _int("MAX_READ_SECONDS", 600)  # plafond de lecture du flux (le reste est ignoré)
