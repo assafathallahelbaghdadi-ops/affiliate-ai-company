@@ -109,9 +109,11 @@ def run():
     errors = []
 
     data = _load(CANDIDATES_FILE, None)
+    refreshed_now = False
     if config.FORCE_REFRESH or _is_stale(data):
         try:
             data = refresh_candidates()
+            refreshed_now = True
         except Exception as exc:  # flux illisible : on continue avec l'ancien fichier
             errors.append(f"Lecture du flux impossible : {exc}")
             data = data or {"items": [], "generated_at": "jamais"}
@@ -122,7 +124,7 @@ def run():
     remaining = [c for c in items if c["id"] not in posted_ids]
 
     # Plus assez de candidats ? on relit le flux une fois.
-    if len(remaining) < config.PINS_PER_DAY and config.FEED_URL and not config.FORCE_REFRESH:
+    if len(remaining) < config.PINS_PER_DAY and config.FEED_URL and not refreshed_now:
         try:
             data = refresh_candidates()
             items = data["items"]
@@ -149,6 +151,8 @@ def run():
         }
         if config.DRY_RUN:
             ok, info = True, "simulation (rien n'a été envoyé)"
+        elif config.REQUIRE_AI and text["source"] != "gemini":
+            ok, info = False, "non publié : texte français IA indisponible (clé Gemini requise)"
         else:
             ok, info = publisher.publish(payload)
         results.append({"id": item["id"], "ok": ok, "info": info, "title": text["title"],
