@@ -1,19 +1,19 @@
 {
  "date": "2026-12-16",
- "dry_run": true,
+ "dry_run": false,
  "pins": [
   {
    "id": "8dd919c8c09e",
-   "ok": true,
-   "info": "simulation (rien n'a été envoyé)",
-   "title": "Fauteuil une place design bulle en laine d'agneau style nordique",
+   "ok": false,
+   "info": "non publié : texte français IA indisponible (clé Gemini requise)",
+   "title": "Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing…",
    "subid": "pin-20261216-1-8dd919",
-   "text_source": "gemini",
-   "ai_error": "",
+   "text_source": "modèle",
+   "ai_error": "ReadTimeout",
    "payload": {
-    "title": "Fauteuil une place design bulle en laine d'agneau style nordique",
-    "description": "Lien affilié : je peux percevoir une commission, sans surcoût pour vous. Ajoutez une touche scandinave à votre intérieur avec ce fauteuil une place au design bulle en laine d'agneau. Idéal comme assise de salon, chaise de coiffeuse ou de maquillage pour compléter votre déco maison. ✨🪑",
-    "alt_text": "Fauteuil une place au design bulle en laine d'agneau style nordique pour salon ou coiffeuse.",
+    "title": "Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing…",
+    "description": "Lien affilié : je peux percevoir une commission, sans surcoût pour vous. Idée maison et déco : Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing chair Living room furniture. Prix constaté à la publication : 36,31 USD.",
+    "alt_text": "Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing chair Living room furniture",
     "link": "https://rzekl.com/g/1e8d1144949671e10aff16525dc3e8/?ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005010291991760.html%253Fpdp_npi%253D6%252540dis%252521USD%252521226.97%25252136.31%252521%252521%2525211512.14%252521241.94%252521%2525402140f88817973730916758454e0db9%25252112000051812768350%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5&f_id=50003&subid=pin-20261216-1-8dd919",
     "image_url": "https://ae-pic-a1.aliexpress-media.com/kf/Sf8be6120a9fd4b83a7c14eb0154565c9d.jpg",
     "subid": "pin-20261216-1-8dd919",
@@ -23,15 +23,15 @@
   {
    "id": "7bb017aed2df",
    "ok": true,
-   "info": "simulation (rien n'a été envoyé)",
-   "title": "Coussin boule nouée imprimé léopard pour salon et canapé",
+   "info": "envoyé à Make",
+   "title": "Coussin boule nouée imprimé léopard pour canapé et salon",
    "subid": "pin-20261216-2-7bb017",
    "text_source": "gemini",
    "ai_error": "",
    "payload": {
-    "title": "Coussin boule nouée imprimé léopard pour salon et canapé",
-    "description": "Lien affilié : je peux percevoir une commission, sans surcoût pour vous. Apportez une touche originale à votre déco de maison avec ce coussin boule nouée au motif léopard. Idéal pour habiller un canapé ou décorer votre salon, cet accessoire textile tissé à la main complète parfaitement votre intérieur. ✨🐆",
-    "alt_text": "Coussin décoratif boule nouée avec motif léopard tissé à la main.",
+    "title": "Coussin boule nouée imprimé léopard pour canapé et salon",
+    "description": "Lien affilié : je peux percevoir une commission, sans surcoût pour vous. Apportez une touche originale à votre intérieur avec ce coussin boule nouée à motif léopard. Tissé à la main, cet accessoire textile est idéal pour décorer un canapé ou compléter la déco de votre salon. Une belle pièce pour la maison. 🛋️✨",
+    "alt_text": "Coussin boule nouée avec motif imprimé léopard, tissé à la main pour canapé de salon.",
     "link": "https://rzekl.com/g/1e8d1144949671e10aff16525dc3e8/?ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005011526447114.html%253Fpdp_npi%253D6%252540dis%252521USD%25252198.98%25252128.71%252521%252521%252521659.40%252521191.23%252521%2525402101611117973736887891291e0daa%25252112000055821251919%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5&f_id=50003&subid=pin-20261216-2-7bb017",
     "image_url": "https://ae-pic-a1.aliexpress-media.com/kf/S5c971eeb3e0a4178b67f2f35e09f7136L.jpg",
     "subid": "pin-20261216-2-7bb017",
@@ -40,5 +40,7 @@
   }
  ],
  "rejected": [],
- "errors": []
+ "errors": [
+  "Nordic Lamb wool Single sofa chair relax : non publié : texte français IA indisponible (clé Gemini requise)"
+ ]
 }
