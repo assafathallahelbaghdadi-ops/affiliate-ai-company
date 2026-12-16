@@ -156,7 +156,8 @@ def run():
         else:
             ok, info = publisher.publish(payload)
         results.append({"id": item["id"], "ok": ok, "info": info, "title": text["title"],
-                        "subid": subid, "text_source": text["source"], "payload": payload})
+                        "subid": subid, "text_source": text["source"], "ai_error": text["ai_error"],
+                        "payload": payload})
         if ok and not config.DRY_RUN:
             posted.append({"id": item["id"], "date": today, "subid": subid, "title": text["title"]})
         if not ok:

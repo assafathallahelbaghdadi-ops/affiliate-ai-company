@@ -70,6 +70,18 @@ def _gemini_model(item, model):
     return data
 
 
+def _short_error(exc):
+    """Résumé court et sans secret de l'erreur (pour le rapport)."""
+    response = getattr(exc, "response", None)
+    if response is not None:
+        try:
+            message = response.json()["error"]["message"]
+        except Exception:
+            message = ""
+        return f"HTTP {response.status_code} {message}".strip()[:150]
+    return type(exc).__name__
+
+
 def _gemini(item):
     """Essaie le modèle choisi puis l'alias « latest » (les noms de modèles changent vite)."""
     models = []
@@ -98,13 +110,15 @@ def _template(item):
 def generate(item):
     """Renvoie {title, description, alt_text, source} prêts à publier."""
     source = "modèle"
+    ai_error = "" if config.GEMINI_API_KEY else "GEMINI_API_KEY vide"
     data = None
     if config.GEMINI_API_KEY:
         try:
             data = _gemini(item)
             source = "gemini"
         except Exception as exc:  # on ne bloque jamais la publication pour ça
-            print(f"[content] Gemini indisponible ({exc}); texte modèle utilisé.")
+            ai_error = _short_error(exc)
+            print(f"[content] Gemini indisponible ({ai_error}); texte modèle utilisé.")
     if data is None:
         data = _template(item)
     description = _cut(data["description"], DESC_MAX - len(DISCLOSURE) - 1)
@@ -113,4 +127,5 @@ def generate(item):
         "description": f"{DISCLOSURE} {description}",
         "alt_text": _cut(data["alt_text"], 150),
         "source": source,
+        "ai_error": ai_error,
     }

@@ -31,6 +31,9 @@ SEASONAL = {
 OFF_NICHE = {
     "bead", "beads", "toy", "toys", "puzzle", "doll", "plush", "keychain",
     "phone", "car", "pet", "dog", "cat", "jouet", "voiture", "chien", "chat",
+    "band", "rock", "festival", "music", "musical", "bar", "pub", "cafe", "café",
+    "flag", "flags", "poster", "anime", "gaming", "game", "football", "soccer",
+    "sport", "sports", "tattoo", "metal", "logo", "banner",
 }
 
 # Créneau : maison et décoration (mots entiers, anglais + français).

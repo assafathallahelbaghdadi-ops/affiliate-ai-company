@@ -53,7 +53,11 @@ def build_report(stats):
     ]
     for pin in stats["pins"]:
         status = "✅" if pin["ok"] else "❌"
-        lines.append(f"{status} {esc(pin['title'])} — {esc(pin['subid'])}")
+        if pin.get("text_source") == "gemini":
+            origin = "نص: ذكاء اصطناعي"
+        else:
+            origin = f"نص: قالب (سبب: {pin.get('ai_error') or 'غير معروف'})"
+        lines.append(f"{status} {esc(pin['title'])} — {esc(pin['subid'])}\n    {esc(origin)}")
     for err in stats["errors"]:
         lines.append(f"⚠️ {esc(err)}")
     return "\n".join(lines)
