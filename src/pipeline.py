@@ -19,6 +19,7 @@ CANDIDATES_FILE = config.DATA_DIR / "candidates.json"
 POSTED_FILE = config.DATA_DIR / "posted.json"
 LAST_RUN_FILE = config.DATA_DIR / "last_run.json"
 REJECTED_FILE = config.DATA_DIR / "rejected.json"
+MIN_PARTIAL = 50  # nombre minimal de candidats pour accepter une lecture interrompue
 
 
 def _load(path, default):
@@ -38,34 +39,49 @@ def _now():
 
 
 # --- 1) Flux produits -> meilleurs candidats ------------------------------
+MIN_PARTIAL_ROWS = 5000  # en dessous : une lecture interrompue est une vraie erreur
+
+
 def refresh_candidates():
-    """Lit tout le flux en continu et garde les N meilleurs produits."""
+    """Lit le flux en continu et garde les N meilleurs produits.
+
+    Si la connexion est coupée en cours de route (cela arrive avec un gros flux),
+    on garde ce qui a déjà été lu à condition d'avoir assez de lignes.
+    """
     heap, seen, counter = [], set(), itertools.count()
     total = 0
+    warning = ""
     started = time.monotonic()
-    for raw in feed.iter_products(config.FEED_URL):
-        total += 1
-        if total % 200_000 == 0:
-            print(f"[refresh] {total} lignes lues, {len(heap)} candidats, "
-                  f"{int(time.monotonic() - started)} s", flush=True)
-        if time.monotonic() - started > config.MAX_READ_SECONDS:
-            print(f"[refresh] limite de {config.MAX_READ_SECONDS} s atteinte : "
-                  "on garde les meilleurs produits déjà vus.", flush=True)
-            break
-        item = scoring.evaluate(raw)
-        if not item or item["id"] in seen:
-            continue
-        seen.add(item["id"])
-        entry = (item["score"], next(counter), item)
-        if len(heap) < config.CANDIDATES_TARGET:
-            heapq.heappush(heap, entry)
-        elif entry[0] > heap[0][0]:
-            heapq.heapreplace(heap, entry)
+    try:
+        for raw in feed.iter_products(config.FEED_URL):
+            total += 1
+            if total % 200_000 == 0:
+                print(f"[refresh] {total} lignes lues, {len(heap)} candidats, "
+                      f"{int(time.monotonic() - started)} s", flush=True)
+            if time.monotonic() - started > config.MAX_READ_SECONDS:
+                print(f"[refresh] limite de {config.MAX_READ_SECONDS} s atteinte : "
+                      "on garde les meilleurs produits déjà vus.", flush=True)
+                break
+            item = scoring.evaluate(raw)
+            if not item or item["id"] in seen:
+                continue
+            seen.add(item["id"])
+            entry = (item["score"], next(counter), item)
+            if len(heap) < config.CANDIDATES_TARGET:
+                heapq.heappush(heap, entry)
+            elif entry[0] > heap[0][0]:
+                heapq.heapreplace(heap, entry)
+    except Exception as exc:
+        if total < MIN_PARTIAL_ROWS or not heap:
+            raise
+        warning = f"قراءة جزئية للملف ({total} سطراً) بسبب انقطاع الاتصال : {type(exc).__name__}"
+        print(f"[refresh] {warning}", flush=True)
     items = [e[2] for e in sorted(heap, key=lambda e: -e[0])]
     data = {
         "generated_at": _now().isoformat(timespec="seconds"),
         "rows_read": total,
         "kept": len(items),
+        "warning": warning,
         "items": items,
     }
     _save(CANDIDATES_FILE, data)
@@ -115,6 +131,8 @@ def run():
         try:
             data = refresh_candidates()
             refreshed_now = True
+            if data.get("partial"):
+                errors.append("قراءة الملف انقطعت قبل نهايتها؛ استُخدم ما قُرئ حتى الآن.")
         except Exception as exc:  # flux illisible : on continue avec l'ancien fichier
             errors.append(f"Lecture du flux impossible : {exc}")
             data = data or {"items": [], "generated_at": "jamais"}
