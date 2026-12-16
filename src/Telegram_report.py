@@ -8,8 +8,10 @@ from src import config
 
 def send(text):
     """Envoie le texte. Sans token : l'affiche dans le journal. Renvoie True/False."""
-    if not (config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID):
-        print("[telegram] token/chat_id absents ; rapport affiché ici :\n" + text)
+    missing = [n for n, v in (("TELEGRAM_BOT_TOKEN", config.TELEGRAM_BOT_TOKEN),
+                              ("TELEGRAM_CHAT_ID", config.TELEGRAM_CHAT_ID)) if not v]
+    if missing:
+        print(f"[telegram] secret(s) vide(s) ou absent(s) : {', '.join(missing)} ; rapport affiché ici :\n" + text)
         return False
     url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/sendMessage"
     ok = True
@@ -25,9 +27,15 @@ def send(text):
                 },
                 timeout=30,
             )
-            ok = ok and r.status_code == 200
+            if r.status_code != 200:
+                try:
+                    reason = r.json().get("description", "")
+                except ValueError:
+                    reason = ""
+                print(f"[telegram] ÉCHEC {r.status_code} : {reason}")
+                ok = False
         except requests.RequestException as exc:
-            print(f"[telegram] erreur réseau : {exc}")
+            print(f"[telegram] erreur réseau ({type(exc).__name__}).")
             ok = False
     return ok
 
