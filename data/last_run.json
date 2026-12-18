@@ -1,5 +1,5 @@
 {
- "date": "2026-12-17",
+ "date": "2026-12-18",
  "dry_run": true,
  "pins": [
   {
@@ -7,16 +7,16 @@
    "ok": true,
    "info": "simulation (rien n'a été envoyé)",
    "title": "Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing…",
-   "subid": "pin-20261217-1-8dd919",
+   "subid": "pin-20261218-1-8dd919",
    "text_source": "modèle",
-   "ai_error": "HTTP 503 This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.",
+   "ai_error": "ReadTimeout",
    "payload": {
     "title": "Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing…",
     "description": "Lien affilié : je peux percevoir une commission, sans surcoût pour vous. Idée maison et déco : Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing chair Living room furniture. Prix constaté à la publication : 36,31 USD.",
     "alt_text": "Nordic Lamb wool Single sofa chair relax armchair bubble Design waiting Makeup manicure dressing chair Living room furniture",
-    "link": "https://rzekl.com/g/1e8d1144949671e10aff16525dc3e8/?ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005010291991760.html%253Fpdp_npi%253D6%252540dis%252521USD%252521226.97%25252136.31%252521%252521%2525211512.14%252521241.94%252521%2525402140f88817973730916758454e0db9%25252112000051812768350%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5&f_id=50003&subid=pin-20261217-1-8dd919",
+    "link": "https://rzekl.com/g/1e8d1144949671e10aff16525dc3e8/?ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005010291991760.html%253Fpdp_npi%253D6%252540dis%252521USD%252521226.97%25252136.31%252521%252521%2525211512.14%252521241.94%252521%2525402140f88817973730916758454e0db9%25252112000051812768350%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5&f_id=50003&subid=pin-20261218-1-8dd919",
     "image_url": "https://ae-pic-a1.aliexpress-media.com/kf/Sf8be6120a9fd4b83a7c14eb0154565c9d.jpg",
-    "subid": "pin-20261217-1-8dd919",
+    "subid": "pin-20261218-1-8dd919",
     "price": 36.31
    }
   },
@@ -25,16 +25,16 @@
    "ok": true,
    "info": "simulation (rien n'a été envoyé)",
    "title": "INS Best Seller Nordic Leather Canvas Patchwork Throw Pillow 45x45cm Modern Minimalist Lumbar…",
-   "subid": "pin-20261217-2-3cd3b9",
+   "subid": "pin-20261218-2-3cd3b9",
    "text_source": "modèle",
    "ai_error": "ReadTimeout",
    "payload": {
     "title": "INS Best Seller Nordic Leather Canvas Patchwork Throw Pillow 45x45cm Modern Minimalist Lumbar…",
     "description": "Lien affilié : je peux percevoir une commission, sans surcoût pour vous. Idée maison et déco : INS Best Seller Nordic Leather Canvas Patchwork Throw Pillow 45x45cm Modern Minimalist Lumbar Support Cushion for Sofa Bed. Prix constaté à la publication : 14,00 USD.",
     "alt_text": "INS Best Seller Nordic Leather Canvas Patchwork Throw Pillow 45x45cm Modern Minimalist Lumbar Support Cushion for Sofa Bed",
-    "link": "https://rzekl.com/g/1e8d1144949671e10aff16525dc3e8/?ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005011542438875.html%253Fpdp_npi%253D6%252540dis%252521USD%252521116.74%25252114.00%252521%252521%252521777.78%25252193.33%252521%252540214114e317973733615768402e0fbd%25252112000055870167040%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5&f_id=50003&subid=pin-20261217-2-3cd3b9",
+    "link": "https://rzekl.com/g/1e8d1144949671e10aff16525dc3e8/?ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005011542438875.html%253Fpdp_npi%253D6%252540dis%252521USD%252521116.74%25252114.00%252521%252521%252521777.78%25252193.33%252521%252540214114e317973733615768402e0fbd%25252112000055870167040%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5&f_id=50003&subid=pin-20261218-2-3cd3b9",
     "image_url": "https://ae-pic-a1.aliexpress-media.com/kf/S965aa4883e6b490dbc571474d7254d27H.jpg",
-    "subid": "pin-20261217-2-3cd3b9",
+    "subid": "pin-20261218-2-3cd3b9",
     "price": 14.0
    }
   }
